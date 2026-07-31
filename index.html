@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>HoloAutism — Competition Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&family=Baloo+2:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-top:#4a3fc9; --bg-bright:#2e1f7a; --bg-mid:#1b1464; --bg-deep:#0a0a2e;
+    --accent:#8ecfff; --accent2:#b98cff; --accent-soft:#d8c9ff;
+    --text-light:#eef0ff; --text-dim:rgba(238,240,255,.72); --text-faint:rgba(238,240,255,.5);
+    --card-bg:rgba(255,255,255,.08); --card-line:rgba(255,255,255,.16);
+  }
+  body.light-mode{
+    --bg-top:#eaf1ff; --bg-bright:#dfe6ff; --bg-mid:#eef0ff; --bg-deep:#f7f8ff;
+    --text-light:#1c1a3d; --text-dim:rgba(28,26,61,.72); --text-faint:rgba(28,26,61,.5);
+    --card-bg:rgba(28,26,61,.06); --card-line:rgba(28,26,61,.12);
+  }
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ height:100%; font-family:'Poppins', sans-serif; background:#040311; overflow-x:hidden; }
+  body{ display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px; transition:background .3s ease; }
+
+  .device{ position:relative; width:390px; max-width:100%; height:844px; max-height:96vh; border-radius:46px; padding:14px;
+    background:linear-gradient(160deg,#1c1c1c,#050505); box-shadow:0 30px 60px -20px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.04) inset; }
+  .screen{ position:relative; width:100%; height:100%; border-radius:34px; overflow:hidden;
+    background:radial-gradient(120% 65% at 50% 0%, var(--bg-top) 0%, var(--bg-bright) 32%, var(--bg-mid) 58%, var(--bg-deep) 100%);
+    display:flex; flex-direction:column; transition:background .3s ease; }
+  .glow{ position:absolute; border-radius:50%; filter:blur(60px); opacity:.35; pointer-events:none; z-index:0; }
+  .glow.g1{ width:260px; height:260px; background:#7cc4ff; top:-60px; left:-60px; }
+  .glow.g2{ width:220px; height:220px; background:#b98cff; bottom:60px; right:-70px; opacity:.28; }
+
+  .statusbar{ width:100%; display:flex; justify-content:space-between; align-items:center; padding:16px 26px 0;
+    color:var(--text-light); font-size:13px; font-weight:500; letter-spacing:.3px; position:relative; z-index:10; flex-shrink:0; opacity:.85; }
+
+  .panels{ position:relative; flex:1; overflow:hidden; z-index:1; }
+  .panel{ position:absolute; inset:0; display:flex; flex-direction:column; opacity:0; transform:translateX(26px) scale(.98);
+    pointer-events:none; transition:opacity .4s cubic-bezier(.4,0,.2,1), transform .4s cubic-bezier(.4,0,.2,1); }
+  .panel.active{ opacity:1; transform:translateX(0) scale(1); pointer-events:auto; }
+
+  .topnav{ display:flex; align-items:center; justify-content:space-between; padding:6px 22px 0; flex-shrink:0; min-height:40px; }
+  .iconbtn{ width:38px; height:38px; border-radius:50%; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,.12); backdrop-filter:blur(6px); box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);
+    transition:transform .15s ease, background .15s ease; flex-shrink:0; }
+  .iconbtn:active{ transform:scale(.9); background:rgba(255,255,255,.22); }
+  .iconbtn svg{ width:18px; height:18px; }
+  .skiplink{ background:none; border:none; color:var(--text-dim); font-size:14px; font-weight:500; cursor:pointer; padding:8px; font-family:inherit; }
+  .spacer{ width:38px; flex-shrink:0; }
+  .topnav-title{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:16px; color:var(--text-light); text-align:center; flex:1; }
+
+  .sos-btn{ position:absolute; top:16px; right:20px; z-index:15; width:38px; height:38px; border-radius:50%; border:none; cursor:pointer;
+    background:linear-gradient(140deg,#ff8a8a,#e0435f); box-shadow:0 8px 18px -4px rgba(224,67,95,.6), inset 0 0 0 1px rgba(255,255,255,.3);
+    color:#fff; font-size:9px; font-weight:800; letter-spacing:.3px; display:flex; align-items:center; justify-content:center;
+    animation:pulse-ring 2.2s ease-out infinite; }
+
+  .dots{ display:flex; justify-content:center; gap:7px; margin-top:18px; }
+  .dots span{ width:7px; height:7px; border-radius:50%; background:rgba(255,255,255,.25); transition:all .25s ease; }
+  .dots span.active{ width:20px; border-radius:6px; background:var(--accent); }
+
+  .primary-btn{ width:100%; border:none; outline:none; cursor:pointer; padding:16px 0; border-radius:32px;
+    font-family:'Poppins', sans-serif; font-size:16.5px; font-weight:600; letter-spacing:.3px; color:#171238;
+    display:flex; align-items:center; justify-content:center; gap:9px; text-decoration:none;
+    background:linear-gradient(95deg, #bcd4ff 0%, #8ecfff 45%, #b98cff 100%);
+    box-shadow:0 14px 30px -8px rgba(142,207,255,.5), inset 0 1px 0 rgba(255,255,255,.7);
+    transition:transform .18s ease, box-shadow .18s ease; }
+  .primary-btn:active{ transform:scale(.97); }
+  .primary-btn svg{ width:18px; height:18px; }
+  .primary-btn.danger{ background:linear-gradient(95deg,#ffb3b3,#ff6f6f,#e0435f); color:#3a0d14; box-shadow:0 14px 30px -8px rgba(224,67,95,.55), inset 0 1px 0 rgba(255,255,255,.6); }
+  .ghost-link{ background:none; border:none; color:var(--accent-soft); font-size:13.5px; font-weight:500; text-decoration:underline; cursor:pointer; opacity:.85; font-family:inherit; }
+
+  .badge{ position:absolute; display:flex; align-items:center; justify-content:center; border-radius:50%;
+    box-shadow:0 10px 24px -6px rgba(0,0,0,.35), inset 0 0 0 1px rgba(255,255,255,.25); animation:float 3.8s ease-in-out infinite; }
+  .badge svg{ width:46%; height:46%; }
+  @keyframes float{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-14px);} }
+  @keyframes bob{ 0%,100%{ transform:translateY(0);} 50%{ transform:translateY(-10px);} }
+  @keyframes pulse-ring{ 0%{ box-shadow:0 0 0 0 rgba(224,67,95,.55);} 70%{ box-shadow:0 0 0 12px rgba(224,67,95,0);} 100%{ box-shadow:0 0 0 0 rgba(224,67,95,0);} }
+  @keyframes fadeUp{ from{ opacity:0; transform:translateY(14px);} to{ opacity:1; transform:translateY(0);} }
+  @keyframes shake{ 0%,100%{ transform:translateX(0);} 20%{ transform:translateX(-8px);} 40%{ transform:translateX(8px);} 60%{ transform:translateX(-6px);} 80%{ transform:translateX(6px);} }
+
+  /* ============ SPLASH ============ */
+  #splash{ align-items:center; justify-content:center; }
+  .splash-inner{ display:flex; flex-direction:column; align-items:center; gap:18px; cursor:pointer; }
+  .logo-mark{ width:96px; height:96px; border-radius:28px; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(135deg,#8ecfff,#b98cff); box-shadow:0 20px 44px -10px rgba(142,207,255,.55), inset 0 2px 8px rgba(255,255,255,.5);
+    animation:bob 3s ease-in-out infinite; }
+  .logo-mark span{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:44px; color:#171238; }
+  .splash-brand{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:30px; letter-spacing:.5px;
+    background:linear-gradient(90deg,#fff 0%, var(--accent-soft) 55%, var(--accent) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .splash-tag{ font-size:13.5px; color:var(--text-dim); margin-top:-8px; }
+  .splash-loader{ width:150px; height:6px; border-radius:6px; background:rgba(255,255,255,.14); overflow:hidden; margin-top:10px; }
+  .splash-loader .fill{ height:100%; width:0%; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width 1.8s linear; }
+  .splash-hint{ font-size:11px; color:var(--text-faint); margin-top:2px; }
+
+  /* ============ HOME ============ */
+  #home .stage{ position:relative; width:100%; height:270px; display:flex; align-items:center; justify-content:center; margin-top:0; flex-shrink:0; }
+  .platform{ position:absolute; bottom:30px; width:190px; height:46px; background:linear-gradient(180deg,#fdf6ea,#f1e3cf); border-radius:50%; box-shadow:0 18px 40px -8px rgba(0,0,0,.35); }
+  .platform::after{ content:""; position:absolute; inset:6px 14px auto 14px; height:10px; background:rgba(255,255,255,.55); border-radius:50%; filter:blur(2px); }
+  .avatar-wrap{ position:relative; width:210px; height:210px; display:flex; align-items:center; justify-content:center; margin-bottom:46px; animation:bob 4.5s ease-in-out infinite; }
+  .head{ width:170px; height:170px; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d6c9f2 35%, #a9c8f2 62%, #8ecfff 100%);
+    box-shadow:0 25px 50px -12px rgba(0,0,0,.35), inset -10px -14px 30px rgba(120,120,220,.35), inset 10px 12px 24px rgba(255,255,255,.6); }
+  .hair{ position:absolute; top:-12px; left:20px; width:108px; height:80px; background:linear-gradient(160deg,#8fb9e8,#c6b9f0); border-radius:60% 70% 50% 50% / 70% 70% 40% 40%; opacity:.85; }
+  .hair::after{ content:""; position:absolute; top:8px; left:54px; width:42px; height:54px; background:inherit; border-radius:50% 60% 40% 50%; }
+  .eye{ position:absolute; top:86px; width:18px; height:24px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #a68fe3, #6a4fc9 70%, #4a35a3); box-shadow:0 0 12px rgba(142,207,255,.7); }
+  .eye.left{ left:52px; } .eye.right{ right:52px; }
+  .eye::after{ content:""; position:absolute; top:4px; left:5px; width:5px; height:5px; background:#fff; border-radius:50%; opacity:.9; }
+  .smile{ position:absolute; bottom:46px; left:50%; transform:translateX(-50%); width:42px; height:20px; border-bottom:5px solid #e88fa6; border-radius:0 0 50px 50px; opacity:.85; }
+  .cheek{ position:absolute; bottom:54px; width:14px; height:8px; background:#ffb6c9; border-radius:50%; opacity:.55; filter:blur(2px); }
+  .cheek.left{ left:34px; } .cheek.right{ right:34px; }
+  .badge.b1{ width:44px; height:44px; top:6%; left:4%; background:radial-gradient(circle at 35% 30%,#fff,#d9ecff); animation-delay:.2s; }
+  .badge.b2{ width:48px; height:48px; top:2%; right:8%; background:radial-gradient(circle at 35% 30%,#fff,#ede4ff); animation-delay:.9s; }
+  .badge.b4{ width:40px; height:40px; top:32%; right:0%; background:radial-gradient(circle at 35% 30%,#fff,#e4e2ff); animation-delay:.5s; }
+
+  .dash-user{ display:flex; align-items:center; gap:12px; padding:0 24px; }
+  .mini-avatar{ width:50px; height:50px; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d6c9f2 35%, #a9c8f2 62%, #8ecfff 100%);
+    box-shadow:0 10px 20px -6px rgba(0,0,0,.4), inset 0 2px 6px rgba(255,255,255,.6); position:relative; flex-shrink:0; }
+  .mini-avatar::after{ content:""; position:absolute; top:15px; left:11px; width:6px; height:7px; border-radius:50%; background:#6a4fc9; box-shadow:20px 0 0 #6a4fc9; }
+  .dash-greet .hi{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:17px; color:var(--text-light); }
+  .dash-greet .sub{ font-size:12px; color:var(--text-dim); margin-top:2px; }
+
+  .titleblock{ text-align:center; padding:0 30px; }
+  .brand{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:26px; letter-spacing:.5px;
+    background:linear-gradient(90deg, #ffffff 0%, var(--accent-soft) 55%, var(--accent) 100%);
+    -webkit-background-clip:text; background-clip:text; color:transparent; text-shadow:0 0 30px rgba(142,207,255,.25); }
+  .tagline{ margin-top:4px; font-size:13px; color:var(--text-dim); letter-spacing:.3px; }
+
+  .progress-strip{ margin:14px 24px 0; background:var(--card-bg); border-radius:18px; padding:14px 18px;
+    display:flex; align-items:center; justify-content:space-between; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .progress-strip .lbl{ font-size:12px; color:var(--text-dim); }
+  .progress-strip .val{ font-size:15px; font-weight:700; color:var(--accent); margin-top:2px; }
+  .mini-ring{ width:44px; height:44px; border-radius:50%; background:conic-gradient(var(--accent) 0% 70%, rgba(255,255,255,.15) 70% 100%); display:flex; align-items:center; justify-content:center; }
+  .mini-ring::before{ content:""; width:32px; height:32px; border-radius:50%; background:var(--bg-mid); }
+
+  .dash-grid{ display:grid; grid-template-columns:1fr 1fr; gap:13px; padding:16px 24px; }
+  .card{ background:var(--card-bg); border-radius:20px; padding:15px; box-shadow:inset 0 0 0 1px var(--card-line), 0 14px 26px -12px rgba(0,0,0,.4);
+    display:flex; flex-direction:column; gap:22px; cursor:pointer; transition:transform .15s ease, background .15s ease; backdrop-filter:blur(6px);
+    border:none; text-align:left; font-family:inherit; animation:fadeUp .5s ease both; }
+  .card:active{ transform:scale(.96); }
+  .card-icon{ width:40px; height:40px; border-radius:13px; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 16px -6px rgba(0,0,0,.35); }
+  .card-icon svg{ width:20px; height:20px; }
+  .card-label{ font-size:13px; font-weight:600; color:var(--text-light); line-height:1.3; }
+  .card-sub{ font-size:10.5px; color:var(--text-faint); margin-top:2px; }
+
+  .bottom-nav{ margin-top:auto; display:flex; justify-content:space-around; align-items:center; padding:12px 6px calc(14px + env(safe-area-inset-bottom,0px));
+    background:rgba(10,10,40,.5); backdrop-filter:blur(10px); box-shadow:inset 0 1px 0 rgba(255,255,255,.08); flex-shrink:0; }
+  body.light-mode .bottom-nav{ background:rgba(255,255,255,.6); }
+  .navitem{ display:flex; flex-direction:column; align-items:center; gap:3px; background:none; border:none; color:var(--text-faint);
+    font-size:9.5px; font-family:inherit; cursor:pointer; padding:6px 10px; border-radius:14px; transition:all .18s ease; }
+  .navitem svg{ width:19px; height:19px; }
+  .navitem.active{ color:var(--accent); background:rgba(142,207,255,.14); }
+
+  /* ============ ONBOARDING ============ */
+  .onb-body{ flex:1; position:relative; }
+  .onb-slide{ position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center; padding:0 34px; opacity:0; transition:opacity .3s ease; }
+  .onb-slide.active{ display:flex; opacity:1; }
+  .onb-illustration{ position:relative; width:220px; height:220px; display:flex; align-items:center; justify-content:center; margin-bottom:20px; }
+  .onb-text{ text-align:center; margin-top:6px; }
+  .onb-title{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:23px; color:var(--text-light); letter-spacing:.2px; }
+  .onb-desc{ margin-top:10px; font-size:14px; line-height:1.6; color:var(--text-dim); max-width:280px; }
+  .onb-footer{ padding:10px 34px 30px; }
+  .mini-phone{ position:absolute; bottom:14px; width:86px; height:14px; border-radius:8px; background:linear-gradient(180deg,#2a2360,#140f38); box-shadow:0 8px 18px -4px rgba(0,0,0,.4); }
+  .pyramid{ position:absolute; bottom:40px; width:0; height:0; border-left:52px solid transparent; border-right:52px solid transparent;
+    border-bottom:96px solid rgba(180,200,255,.28); filter:drop-shadow(0 0 22px rgba(142,207,255,.55)); animation:bob 3.6s ease-in-out infinite; }
+  .beam{ position:absolute; bottom:26px; width:70px; height:70px; background:radial-gradient(ellipse at center, rgba(142,207,255,.35), transparent 70%); filter:blur(4px); }
+  .ar-frame{ position:relative; width:170px; height:170px; }
+  .ar-corner{ position:absolute; width:26px; height:26px; border:3px solid var(--accent); opacity:.9; }
+  .ar-corner.tl{ top:0; left:0; border-right:none; border-bottom:none; border-radius:8px 0 0 0; }
+  .ar-corner.tr{ top:0; right:0; border-left:none; border-bottom:none; border-radius:0 8px 0 0; }
+  .ar-corner.bl{ bottom:0; left:0; border-right:none; border-top:none; border-radius:0 0 0 8px; }
+  .ar-corner.br{ bottom:0; right:0; border-left:none; border-top:none; border-radius:0 0 8px 0; }
+  .ar-cube{ position:absolute; inset:0; margin:auto; width:74px; height:74px; background:linear-gradient(135deg, #9fc9ff, #c6b9f0 60%, #e8c9f2);
+    border-radius:16px; box-shadow:0 18px 34px -10px rgba(0,0,0,.4), inset 0 2px 8px rgba(255,255,255,.5); animation:spin 5s ease-in-out infinite; }
+  @keyframes spin{ 0%,100%{ transform:rotate(-6deg) translateY(0);} 50%{ transform:rotate(6deg) translateY(-8px);} }
+  .ar-scanline{ position:absolute; left:6%; width:88%; height:2px; background:linear-gradient(90deg, transparent, var(--accent), transparent);
+    box-shadow:0 0 12px var(--accent); animation:scan 2.4s ease-in-out infinite; }
+  @keyframes scan{ 0%{ top:8%; } 50%{ top:88%; } 100%{ top:8%; } }
+  .chart-card{ position:relative; width:206px; height:180px; background:var(--card-bg); border-radius:22px;
+    box-shadow:inset 0 0 0 1px var(--card-line), 0 20px 40px -14px rgba(0,0,0,.4); display:flex; align-items:flex-end;
+    justify-content:center; gap:10px; padding:24px 22px 20px; backdrop-filter:blur(6px); }
+  .bar{ width:16px; border-radius:6px 6px 0 0; background:linear-gradient(180deg, var(--accent), var(--accent2)); box-shadow:0 0 10px rgba(142,207,255,.4); }
+  .ring{ position:absolute; top:-26px; right:-16px; width:76px; height:76px; border-radius:50%;
+    background:conic-gradient(var(--accent) 0% 85%, rgba(255,255,255,.15) 85% 100%); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 14px 26px -8px rgba(0,0,0,.4); }
+  .ring::before{ content:"85%"; width:56px; height:56px; border-radius:50%; background:var(--bg-mid); color:var(--text-light); font-size:13px; font-weight:700; display:flex; align-items:center; justify-content:center; }
+
+  /* ============ THERAPY HUB ============ */
+  .therapy-body{ flex:1; padding:14px 22px; display:flex; flex-direction:column; gap:16px; overflow-y:auto; }
+  .big-card{ background:var(--card-bg); border-radius:24px; padding:20px; box-shadow:inset 0 0 0 1px var(--card-line), 0 16px 30px -14px rgba(0,0,0,.4);
+    display:flex; align-items:center; gap:16px; cursor:pointer; transition:transform .15s ease; border:none; text-align:left; width:100%; font-family:inherit; animation:fadeUp .5s ease both; }
+  .big-card:active{ transform:scale(.97); }
+  .big-icon{ width:56px; height:56px; border-radius:18px; display:flex; align-items:center; justify-content:center; flex-shrink:0; box-shadow:0 10px 20px -6px rgba(0,0,0,.4); }
+  .big-icon svg{ width:28px; height:28px; }
+  .big-info .t{ font-size:15px; font-weight:700; color:var(--text-light); font-family:'Baloo 2',sans-serif; }
+  .big-info .d{ font-size:12px; color:var(--text-dim); margin-top:4px; line-height:1.4; }
+  .big-info .meta{ font-size:10.5px; color:var(--accent); margin-top:6px; font-weight:600; }
+
+  /* ============ HOLO SESSION ============ */
+  .holo-stage{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; position:relative; padding:0 20px; }
+  .bubble{ position:relative; background:rgba(255,255,255,.14); backdrop-filter:blur(6px); padding:10px 18px; border-radius:16px 16px 16px 4px;
+    font-size:13.5px; font-weight:600; color:var(--text-light); margin-bottom:14px; box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+  .holo-avatar{ width:150px; height:150px; border-radius:50%; position:relative; margin-bottom:8px;
+    background:radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d6c9f2 35%, #a9c8f2 62%, #8ecfff 100%);
+    box-shadow:0 20px 40px -12px rgba(0,0,0,.4), inset -8px -10px 24px rgba(120,120,220,.35), inset 8px 10px 18px rgba(255,255,255,.6);
+    animation:bob 4s ease-in-out infinite; }
+  .holo-avatar .eye{ top:70px; } .holo-avatar .eye.left{ left:42px;} .holo-avatar .eye.right{ right:42px;}
+  .holo-avatar .smile{ bottom:38px; }
+  .target-chip{ display:flex; align-items:center; gap:8px; background:rgba(255,255,255,.1); padding:8px 14px; border-radius:20px;
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.18); margin-top:14px; }
+  .target-swatch{ width:16px; height:16px; border-radius:5px; background:linear-gradient(135deg,#8ecfff,#6a5fd8); box-shadow:0 0 10px rgba(142,207,255,.6); }
+  .target-chip span{ font-size:12.5px; color:var(--text-dim); font-weight:500; }
+  .mic-wrap{ padding:16px 34px 8px; display:flex; flex-direction:column; align-items:center; gap:14px; flex-shrink:0; }
+  .waveform{ display:flex; align-items:flex-end; gap:4px; height:26px; opacity:0; transition:opacity .2s ease; }
+  .waveform.show{ opacity:1; }
+  .waveform i{ display:block; width:4px; border-radius:3px; background:var(--accent); animation:wave 0.9s ease-in-out infinite; }
+  .waveform i:nth-child(1){ height:8px; animation-delay:0s; }
+  .waveform i:nth-child(2){ height:20px; animation-delay:.1s; }
+  .waveform i:nth-child(3){ height:12px; animation-delay:.2s; }
+  .waveform i:nth-child(4){ height:24px; animation-delay:.3s; }
+  .waveform i:nth-child(5){ height:10px; animation-delay:.4s; }
+  @keyframes wave{ 0%,100%{ transform:scaleY(.5);} 50%{ transform:scaleY(1.3);} }
+  .mic-btn{ width:74px; height:74px; border-radius:50%; border:none; cursor:pointer; display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(140deg,#8ecfff,#6a5fd8); box-shadow:0 16px 30px -8px rgba(142,207,255,.6), inset 0 2px 4px rgba(255,255,255,.5);
+    transition:transform .15s ease; }
+  .mic-btn:active{ transform:scale(.92); }
+  .mic-btn.listening{ animation:pulse-ring-blue 1.1s ease-out infinite; }
+  @keyframes pulse-ring-blue{ 0%{ box-shadow:0 0 0 0 rgba(142,207,255,.55);} 100%{ box-shadow:0 0 0 22px rgba(142,207,255,0);} }
+  .mic-btn svg{ width:28px; height:28px; }
+  .mic-label{ font-size:12.5px; color:var(--text-faint); }
+  .holo-toast{ position:absolute; top:14px; left:50%; transform:translate(-50%,-60px); background:#1b1464; color:#e6ecff; padding:10px 18px;
+    border-radius:14px; font-size:13px; font-weight:600; display:flex; align-items:center; gap:6px; box-shadow:0 12px 26px -8px rgba(0,0,0,.5);
+    opacity:0; transition:all .35s ease; white-space:nowrap; z-index:20; }
+  .holo-toast.show{ opacity:1; transform:translate(-50%,0); }
+
+  /* ============ LEARNING GAME ============ */
+  .game-progress{ padding:10px 24px 0; flex-shrink:0; }
+  .game-progress .track{ height:8px; border-radius:6px; background:rgba(255,255,255,.12); overflow:hidden; }
+  .game-progress .fill{ height:100%; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--accent2)); transition:width .3s ease; }
+  .game-progress .row{ display:flex; justify-content:space-between; margin-top:8px; font-size:11.5px; color:var(--text-dim); }
+  .game-body{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:0 28px; }
+  .prompt-card{ width:170px; height:170px; border-radius:28px; background:var(--card-bg); display:flex; align-items:center; justify-content:center;
+    font-size:74px; box-shadow:inset 0 0 0 1px var(--card-line), 0 20px 40px -14px rgba(0,0,0,.4); margin-bottom:22px; }
+  .prompt-hint{ font-size:13px; color:var(--text-dim); margin-bottom:16px; }
+  .options{ display:grid; grid-template-columns:1fr 1fr; gap:12px; width:100%; }
+  .opt{ padding:14px 10px; border-radius:16px; border:none; cursor:pointer; font-family:inherit; font-size:15px; font-weight:600;
+    background:var(--card-bg); color:var(--text-light); box-shadow:inset 0 0 0 1px var(--card-line); transition:all .18s ease; }
+  .opt:active{ transform:scale(.95); }
+  .opt.correct{ background:linear-gradient(95deg,#8ecfff,#6a5fd8); color:#fff; box-shadow:0 0 18px rgba(142,207,255,.5); }
+  .opt.wrong{ background:linear-gradient(95deg,#f0949e,#c95f6c); color:#fff; animation:shake .4s ease; }
+  .game-footer{ padding:12px 28px 22px; text-align:center; font-size:13px; color:var(--text-dim); flex-shrink:0; }
+
+  /* ============ PROGRESS & REPORTS ============ */
+  .progress-body{ flex:1; overflow-y:auto; padding:6px 24px 20px; }
+  .stat-row{ display:grid; grid-template-columns:1fr 1fr; gap:12px; margin:12px 0 16px; }
+  .stat-card{ background:var(--card-bg); border-radius:16px; padding:14px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .stat-card .num{ font-family:'Baloo 2', sans-serif; font-size:22px; font-weight:700; color:var(--accent); }
+  .stat-card .lbl{ font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+  .section-title{ font-size:13px; font-weight:600; color:var(--text-light); margin:18px 0 10px; }
+  .emotion-card{ background:var(--card-bg); border-radius:18px; padding:16px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .emotion-legend{ display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; }
+  .emotion-legend .item{ display:flex; align-items:center; gap:6px; font-size:10.5px; color:var(--text-dim); }
+  .emotion-legend .dot{ width:8px; height:8px; border-radius:50%; }
+  .session-item{ display:flex; align-items:center; gap:12px; background:var(--card-bg); border-radius:14px; padding:11px 14px; margin-bottom:9px;
+    box-shadow:inset 0 0 0 1px var(--card-line); }
+  .session-icon{ width:36px; height:36px; border-radius:10px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .session-icon svg{ width:18px; height:18px; }
+  .session-info{ flex:1; }
+  .session-info .t{ font-size:12.5px; font-weight:600; color:var(--text-light); }
+  .session-info .d{ font-size:10.5px; color:var(--text-faint); margin-top:1px; }
+  .session-stars{ font-size:11px; color:#ffd9a0; letter-spacing:1px; }
+  .badge-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:14px; }
+  .badge-item{ display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .badge-circle{ width:56px; height:56px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    box-shadow:0 12px 22px -8px rgba(0,0,0,.4), inset 0 2px 6px rgba(255,255,255,.35); }
+  .badge-circle svg{ width:24px; height:24px; }
+  .badge-circle.locked{ background:var(--card-bg); box-shadow:inset 0 0 0 1px var(--card-line); }
+  .badge-circle.locked svg{ opacity:.35; }
+  .badge-name{ font-size:10px; color:var(--text-dim); text-align:center; font-weight:500; }
+
+  /* ============ PROFILE ============ */
+  .profile-body{ flex:1; overflow-y:auto; padding:6px 24px 20px; }
+  .profile-hero{ display:flex; flex-direction:column; align-items:center; padding:10px 0 6px; }
+  .profile-avatar{ width:88px; height:88px; border-radius:50%; position:relative;
+    background:radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d6c9f2 35%, #a9c8f2 62%, #8ecfff 100%);
+    box-shadow:0 16px 30px -10px rgba(0,0,0,.4), inset 0 2px 8px rgba(255,255,255,.6); }
+  .field-group{ margin-top:16px; }
+  .field-label{ font-size:11px; color:var(--text-faint); margin-bottom:6px; font-weight:600; text-transform:uppercase; letter-spacing:.4px; }
+  .field-input{ width:100%; background:var(--card-bg); border:none; box-shadow:inset 0 0 0 1px var(--card-line); border-radius:14px;
+    padding:13px 16px; color:var(--text-light); font-family:inherit; font-size:14px; font-weight:500; }
+  .field-input:focus{ outline:none; box-shadow:inset 0 0 0 1.5px var(--accent); }
+  .level-chip{ display:inline-flex; align-items:center; gap:6px; background:linear-gradient(95deg,#8ecfff,#b98cff); color:#171238;
+    padding:8px 14px; border-radius:20px; font-size:12.5px; font-weight:700; }
+  .goal-item{ background:var(--card-bg); border-radius:14px; padding:13px 15px; margin-bottom:10px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .goal-item .gt{ font-size:12.5px; font-weight:600; color:var(--text-light); display:flex; justify-content:space-between; }
+  .goal-item .gt span:last-child{ color:var(--accent); font-weight:700; }
+  .goal-track{ height:6px; border-radius:6px; background:rgba(255,255,255,.12); margin-top:8px; overflow:hidden; }
+  .goal-fill{ height:100%; border-radius:6px; background:linear-gradient(90deg,var(--accent),var(--accent2)); }
+
+  /* ============ SETTINGS ============ */
+  .settings-body{ flex:1; overflow-y:auto; padding:6px 24px 20px; }
+  .settings-section{ margin-top:18px; }
+  .settings-section .st{ font-size:11px; color:var(--text-faint); font-weight:700; text-transform:uppercase; letter-spacing:.5px; margin-bottom:8px; }
+  .setting-row{ display:flex; align-items:center; justify-content:space-between; background:var(--card-bg); border-radius:14px; padding:13px 15px;
+    margin-bottom:9px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .setting-label{ display:flex; align-items:center; gap:12px; }
+  .setting-icon{ width:34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; background:rgba(142,207,255,.16); flex-shrink:0; }
+  .setting-icon svg{ width:17px; height:17px; }
+  .setting-text .t{ font-size:13px; font-weight:600; color:var(--text-light); }
+  .setting-text .d{ font-size:10.5px; color:var(--text-faint); margin-top:1px; }
+  .switch{ width:44px; height:26px; border-radius:16px; background:rgba(255,255,255,.16); position:relative; cursor:pointer; border:none; flex-shrink:0; transition:background .2s ease; }
+  .switch::after{ content:""; position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%; background:#fff; transition:transform .2s ease; box-shadow:0 2px 6px rgba(0,0,0,.3); }
+  .switch.on{ background:linear-gradient(95deg,#8ecfff,#6a5fd8); }
+  .switch.on::after{ transform:translateX(18px); }
+  .lang-toggle{ display:flex; background:var(--card-bg); border-radius:14px; padding:4px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .lang-toggle button{ flex:1; padding:9px 0; border:none; background:none; border-radius:10px; font-family:inherit; font-size:12.5px; font-weight:600; color:var(--text-dim); cursor:pointer; transition:all .2s ease; }
+  .lang-toggle button.active{ background:linear-gradient(95deg,#8ecfff,#b98cff); color:#171238; }
+  .row-btn{ display:flex; align-items:center; justify-content:space-between; width:100%; background:var(--card-bg); border:none; border-radius:14px;
+    padding:13px 15px; margin-bottom:9px; box-shadow:inset 0 0 0 1px var(--card-line); cursor:pointer; font-family:inherit; }
+  .row-btn .t{ font-size:13px; font-weight:600; color:var(--text-light); }
+  .row-btn svg{ width:16px; height:16px; opacity:.6; }
+  .account-info{ font-size:12px; color:var(--text-dim); background:var(--card-bg); border-radius:14px; padding:13px 15px; box-shadow:inset 0 0 0 1px var(--card-line); line-height:1.7; }
+
+  /* ============ EMERGENCY ============ */
+  .emg-body{ flex:1; overflow-y:auto; padding:6px 24px 20px; }
+  .emg-sos{ display:flex; flex-direction:column; align-items:center; gap:6px; text-decoration:none; padding:20px 0 16px; }
+  .emg-sos .ring-outer{ width:96px; height:96px; border-radius:50%; background:linear-gradient(140deg,#ff8a8a,#e0435f);
+    display:flex; align-items:center; justify-content:center; box-shadow:0 20px 40px -10px rgba(224,67,95,.6), inset 0 2px 8px rgba(255,255,255,.4);
+    animation:pulse-ring 2s ease-out infinite; }
+  .emg-sos svg{ width:36px; height:36px; }
+  .emg-sos .lbl{ font-size:13px; font-weight:700; color:var(--text-light); margin-top:8px; }
+  .contact-card{ background:var(--card-bg); border-radius:18px; padding:16px; margin-bottom:12px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .contact-top{ display:flex; align-items:center; gap:12px; }
+  .contact-avatar{ width:44px; height:44px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:15px; color:#171238; flex-shrink:0; }
+  .contact-name{ font-size:13.5px; font-weight:700; color:var(--text-light); }
+  .contact-role{ font-size:11px; color:var(--text-faint); margin-top:1px; }
+  .contact-actions{ display:flex; gap:10px; margin-top:14px; }
+  .contact-actions a{ flex:1; display:flex; align-items:center; justify-content:center; gap:6px; padding:11px 0; border-radius:14px;
+    text-decoration:none; font-size:12.5px; font-weight:600; cursor:pointer; }
+  .act-call{ background:linear-gradient(95deg,#8ecfff,#6a5fd8); color:#fff; }
+  .act-msg{ background:rgba(255,255,255,.1); color:var(--text-light); box-shadow:inset 0 0 0 1px var(--card-line); }
+  .contact-actions svg{ width:14px; height:14px; }
+
+  /* ============ PIN ============ */
+  .pin-body{ flex:1; display:flex; flex-direction:column; align-items:center; padding:8px 30px 0; }
+  .pin-icon{ width:64px; height:64px; border-radius:50%; margin-top:10px; margin-bottom:16px;
+    background:radial-gradient(circle at 35% 30%, #ffe3ef 0%, #d6c9f2 35%, #a9c8f2 62%, #8ecfff 100%);
+    box-shadow:0 16px 30px -10px rgba(0,0,0,.4), inset 0 2px 6px rgba(255,255,255,.6); display:flex; align-items:center; justify-content:center; }
+  .pin-icon svg{ width:26px; height:26px; }
+  .pin-title{ font-family:'Baloo 2', sans-serif; font-weight:700; font-size:21px; color:var(--text-light); text-align:center; }
+  .pin-sub{ margin-top:6px; font-size:13.5px; color:var(--text-dim); text-align:center; }
+  .pin-dots{ display:flex; gap:16px; margin:24px 0 6px; }
+  .pin-dots span{ width:15px; height:15px; border-radius:50%; background:transparent; box-shadow:inset 0 0 0 2px rgba(255,255,255,.4); transition:all .18s ease; }
+  .pin-dots span.filled{ background:var(--accent); box-shadow:inset 0 0 0 2px var(--accent), 0 0 10px rgba(142,207,255,.7); }
+  .pin-dots.shake{ animation:shake .4s ease; }
+  .pin-dots.shake span{ background:#e97a86; box-shadow:inset 0 0 0 2px #e97a86; }
+  .pin-hint{ margin-top:10px; font-size:11.5px; color:var(--text-faint); }
+  .keypad{ margin-top:auto; width:100%; display:grid; grid-template-columns:repeat(3,1fr); gap:12px 0; padding:14px 26px 20px; justify-items:center; flex-shrink:0; }
+  .key{ width:62px; height:62px; border-radius:50%; border:none; cursor:pointer; background:rgba(255,255,255,.08);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.14); color:var(--text-light); font-size:21px; font-weight:500; font-family:inherit;
+    display:flex; align-items:center; justify-content:center; transition:transform .12s ease, background .12s ease; }
+  .key:active{ transform:scale(.9); background:rgba(142,207,255,.28); }
+  .key.empty{ background:transparent; box-shadow:none; cursor:default; }
+  .key.empty:active{ transform:none; }
+  .key svg{ width:20px; height:20px; }
+  .pin-footer{ text-align:center; padding-bottom:16px; flex-shrink:0; }
+
+  /* ============ PARENT REPORTS ============ */
+  .report-body{ flex:1; overflow-y:auto; padding:8px 24px 20px; }
+  .note-card{ background:var(--card-bg); border-radius:16px; padding:14px 16px; margin-bottom:10px; box-shadow:inset 0 0 0 1px var(--card-line); }
+  .note-card .who{ font-size:11.5px; font-weight:700; color:var(--accent); }
+  .note-card .txt{ font-size:12.5px; color:var(--text-dim); margin-top:4px; line-height:1.5; }
+  .exit-parent{ margin:16px 0 0; }
+
+  /* ============ THERAPIST DASHBOARD ============ */
+  .therapist-body{ flex:1; overflow-y:auto; padding:6px 24px 20px; }
+  .th-top{ display:flex; align-items:center; gap:12px; padding:8px 0 4px; }
+  .th-avatar{ width:52px; height:52px; border-radius:50%; background:linear-gradient(135deg,#8ecfff,#b98cff); display:flex; align-items:center; justify-content:center; font-weight:700; color:#171238; font-size:16px; flex-shrink:0; }
+  .th-name{ font-family:'Baloo 2',sans-serif; font-weight:700; font-size:16px; color:var(--text-light); }
+  .th-role{ font-size:11.5px; color:var(--text-dim); margin-top:2px; }
+  .task-item{ display:flex; align-items:center; gap:12px; background:var(--card-bg); border-radius:14px; padding:12px 14px; margin-bottom:9px; box-shadow:inset 0 0 0 1px var(--card-line); cursor:pointer; }
+  .task-check{ width:22px; height:22px; border-radius:7px; box-shadow:inset 0 0 0 2px rgba(255,255,255,.3); flex-shrink:0; display:flex; align-items:center; justify-content:center; transition:all .2s ease; }
+  .task-check.done{ background:linear-gradient(95deg,#8ecfff,#6a5fd8); box-shadow:none; }
+  .task-check svg{ width:13px; height:13px; opacity:0; transition:opacity .15s ease; }
+  .task-check.done svg{ opacity:1; }
+  .task-text{ font-size:12.5px; color:var(--text-light); font-weight:500; transition:all .2s ease; }
+  .task-text.done{ text-decoration:line-through; color:var(--text-faint); }
+</style>
+</head>
+<body>
+
+<div class="device">
+  <div class="screen" id="screenRoot">
+    <div class="glow g1"></div>
+    <div class="glow g2"></div>
+    <div class="statusbar" id="statusbarWrap">
+      <span id="clock">17:00</span>
+      <span>●●●●  📶  🔋</span>
+    </div>
+
+    <div class="panels">
+
+      <!-- 0. SPLASH -->
+      <div class="panel active" id="splash" onclick="goTo('home')">
+        <div class="splash-inner">
+          <div class="logo-mark"><span>H</span></div>
+          <div class="splash-brand">HoloAutism</div>
+          <div class="splash-tag" data-i18n="tagline">Learn • Connect • Grow</div>
+          <div class="splash-loader"><div class="fill" id="splashFill"></div></div>
+          <div class="splash-hint">Tap to continue</div>
+        </div>
+      </div>
+
+      <!-- 1. HOME -->
+      <div class="panel" id="home">
+        <button class="sos-btn" onclick="event.stopPropagation(); goTo('emergency')">SOS</button>
+        <div class="stage">
+          <div class="platform"></div>
+          <div class="avatar-wrap">
+            <div class="badge b1" style="color:#3aa9c9"><svg viewBox="0 0 24 24" fill="none" stroke="#5aa8e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>
+            <div class="badge b2" style="color:#3ac98f"><svg viewBox="0 0 24 24" fill="none" stroke="#9a7ae0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div>
+            <div class="badge b4" style="color:#8a7ae0"><svg viewBox="0 0 24 24" fill="none" stroke="#8a7ae0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/></svg></div>
+            <div class="head">
+              <div class="hair"></div>
+              <div class="eye left"></div>
+              <div class="eye right"></div>
+              <div class="cheek left"></div>
+              <div class="cheek right"></div>
+              <div class="smile"></div>
+            </div>
+          </div>
+        </div>
+        <div class="titleblock">
+          <div class="brand" data-i18n="brand">HoloAutism</div>
+          <div class="tagline" data-i18n="tagline2">Learn &nbsp;•&nbsp; Connect &nbsp;•&nbsp; Grow</div>
+        </div>
+        <div class="progress-strip">
+          <div><div class="lbl" data-i18n="streakLbl">Today's streak</div><div class="val">🔥 5 days</div></div>
+          <div class="mini-ring"><div></div></div>
+        </div>
+        <div class="dash-grid">
+          <button class="card" style="animation-delay:.02s" onclick="goTo('holo')">
+            <div class="card-icon" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>
+            </div>
+            <div><div class="card-label">Holo Session</div><div class="card-sub">AR practice</div></div>
+          </button>
+          <button class="card" style="animation-delay:.08s" onclick="goTo('game')">
+            <div class="card-icon" style="background:linear-gradient(135deg,#b98cff,#7a5fd8);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v4a2 2 0 0 1-2 2h-3l-3 3-3-3H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h4"/><path d="M16 2l4 4-8 8-4 1 1-4z"/></svg>
+            </div>
+            <div><div class="card-label">Learning Games</div><div class="card-sub">12 activities</div></div>
+          </button>
+          <button class="card" style="animation-delay:.14s" onclick="goTo('pin')">
+            <div class="card-icon" style="background:linear-gradient(135deg,#7ee0c9,#3fae9c);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+            </div>
+            <div><div class="card-label">Parent Reports</div><div class="card-sub">PIN protected</div></div>
+          </button>
+          <button class="card" style="animation-delay:.2s" onclick="goTo('emergency')">
+            <div class="card-icon" style="background:linear-gradient(135deg,#ff9a9a,#e0435f);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+            </div>
+            <div><div class="card-label">Emergency</div><div class="card-sub">Quick contacts</div></div>
+          </button>
+        </div>
+        <div class="bottom-nav">
+          <button class="navitem active" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span data-i18n="navHome">Home</span></button>
+          <button class="navitem" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg><span data-i18n="navTherapy">Therapy</span></button>
+          <button class="navitem" onclick="goTo('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg><span data-i18n="navProgress">Progress</span></button>
+          <button class="navitem" onclick="goTo('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg><span data-i18n="navProfile">Profile</span></button>
+          <button class="navitem" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span data-i18n="navSettings">Settings</span></button>
+        </div>
+      </div>
+
+      <!-- 2. ONBOARDING -->
+      <div class="panel" id="onboarding">
+        <div class="topnav">
+          <button class="iconbtn" id="onbBack" onclick="onbBack()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <button class="skiplink" onclick="goTo('home')">Skip</button>
+        </div>
+        <div class="onb-body">
+          <div class="onb-slide active" data-slide="0">
+            <div class="onb-illustration">
+              <div class="beam"></div>
+              <div class="badge" style="width:40px;height:40px;top:6px;left:6px;background:radial-gradient(circle at 35% 30%,#fff,#e4e2ff);animation-delay:.3s;"><svg viewBox="0 0 24 24" fill="none" stroke="#7a5fd8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div>
+              <div class="badge" style="width:36px;height:36px;top:14px;right:2px;background:radial-gradient(circle at 35% 30%,#fff,#d9ecff);animation-delay:1s;"><svg viewBox="0 0 24 24" fill="none" stroke="#5aa8e0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/></svg></div>
+              <div class="pyramid"></div>
+              <div class="mini-phone"></div>
+            </div>
+            <div class="onb-text">
+              <div class="onb-title">Interactive Holograms</div>
+              <div class="onb-desc">Meet a lifelike 3D holographic companion that projects from any phone to make learning feel real and fun.</div>
+            </div>
+          </div>
+          <div class="onb-slide" data-slide="1">
+            <div class="onb-illustration">
+              <div class="ar-frame">
+                <div class="ar-corner tl"></div><div class="ar-corner tr"></div><div class="ar-corner bl"></div><div class="ar-corner br"></div>
+                <div class="ar-cube"></div>
+                <div class="ar-scanline"></div>
+              </div>
+            </div>
+            <div class="onb-text">
+              <div class="onb-title">Augmented Reality Play</div>
+              <div class="onb-desc">Blend real surroundings with guided AR activities that build focus, motor skills, and everyday confidence.</div>
+            </div>
+          </div>
+          <div class="onb-slide" data-slide="2">
+            <div class="onb-illustration">
+              <div class="chart-card">
+                <div class="bar" style="height:36px;"></div><div class="bar" style="height:64px;"></div>
+                <div class="bar" style="height:48px;"></div><div class="bar" style="height:80px;"></div>
+                <div class="ring"><div></div></div>
+              </div>
+            </div>
+            <div class="onb-text">
+              <div class="onb-title">Track Progress Together</div>
+              <div class="onb-desc">Parents and therapists get clear, real-time insights into communication, focus, and emotional growth.</div>
+            </div>
+          </div>
+        </div>
+        <div class="onb-footer">
+          <button class="primary-btn" id="onbNext" onclick="onbNext()">Next</button>
+          <div class="dots" id="onbDots"><span class="active"></span><span></span><span></span></div>
+        </div>
+      </div>
+
+      <!-- 3. THERAPY HUB -->
+      <div class="panel" id="therapy">
+        <button class="sos-btn" onclick="goTo('emergency')">SOS</button>
+        <div class="topnav"><div class="topnav-title">Therapy</div></div>
+        <div class="therapy-body">
+          <button class="big-card" style="animation-delay:.02s" onclick="goTo('holo')">
+            <div class="big-icon" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>
+            </div>
+            <div class="big-info">
+              <div class="t">Holo Session</div>
+              <div class="d">Interact with your holographic companion using voice and AR objects.</div>
+              <div class="meta">▶ Start now · ~8 min</div>
+            </div>
+          </button>
+          <button class="big-card" style="animation-delay:.08s" onclick="goTo('game')">
+            <div class="big-icon" style="background:linear-gradient(135deg,#b98cff,#7a5fd8);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v4a2 2 0 0 1-2 2h-3l-3 3-3-3H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h4"/><path d="M16 2l4 4-8 8-4 1 1-4z"/></svg>
+            </div>
+            <div class="big-info">
+              <div class="t">Learning Games</div>
+              <div class="d">Word matching, emotion recognition, and vocabulary building games.</div>
+              <div class="meta">▶ 5 questions · ~5 min</div>
+            </div>
+          </button>
+          <button class="big-card" style="animation-delay:.14s" onclick="goTo('progress')">
+            <div class="big-icon" style="background:linear-gradient(135deg,#7ee0c9,#3fae9c);">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>
+            </div>
+            <div class="big-info">
+              <div class="t">Session History</div>
+              <div class="d">Review past activities, achievements and emotion trends.</div>
+              <div class="meta">▶ View progress</div>
+            </div>
+          </button>
+        </div>
+        <div class="bottom-nav">
+          <button class="navitem" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</button>
+          <button class="navitem active" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>Therapy</button>
+          <button class="navitem" onclick="goTo('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>Progress</button>
+          <button class="navitem" onclick="goTo('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</button>
+          <button class="navitem" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82"/></svg>Settings</button>
+        </div>
+      </div>
+
+      <!-- 4. HOLO SESSION -->
+      <div class="panel" id="holo">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="topnav-title">Holo Session</div>
+          <div class="spacer"></div>
+        </div>
+        <div class="holo-stage">
+          <div class="holo-toast" id="holoToast">✅ Great job! +10 ⭐</div>
+          <div class="bubble">👋 Say "Hello" to your friend!</div>
+          <div class="holo-avatar">
+            <div class="eye left"></div>
+            <div class="eye right"></div>
+            <div class="smile"></div>
+          </div>
+          <div class="target-chip"><div class="target-swatch"></div><span>Hold up the blue cube</span></div>
+        </div>
+        <div class="mic-wrap">
+          <div class="waveform" id="waveform"><i></i><i></i><i></i><i></i><i></i></div>
+          <button class="mic-btn" id="micBtn" onclick="startListening()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#171238" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+          </button>
+          <div class="mic-label" id="micLabel">Tap the mic to respond</div>
+        </div>
+      </div>
+
+      <!-- 5. LEARNING GAME -->
+      <div class="panel" id="game">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="topnav-title">Word Match</div>
+          <div class="spacer"></div>
+        </div>
+        <div class="game-progress">
+          <div class="track"><div class="fill" id="gameFill" style="width:20%;"></div></div>
+          <div class="row"><span id="gameStep">Question 1 of 5</span><span>⭐ 240</span></div>
+        </div>
+        <div class="game-body">
+          <div class="prompt-card" id="promptCard">🍎</div>
+          <div class="prompt-hint">Which word matches the picture?</div>
+          <div class="options" id="options">
+            <button class="opt" data-correct="true">Apple</button>
+            <button class="opt">Banana</button>
+            <button class="opt">Grape</button>
+            <button class="opt">Orange</button>
+          </div>
+        </div>
+        <div class="game-footer" id="gameFooter">Tap the correct word to continue</div>
+      </div>
+
+      <!-- 6. PROGRESS & REPORTS -->
+      <div class="panel" id="progress">
+        <div class="topnav"><div class="topnav-title">Progress &amp; Reports</div></div>
+        <div class="progress-body">
+          <div class="stat-row">
+            <div class="stat-card"><div class="num">12</div><div class="lbl">Sessions this week</div></div>
+            <div class="stat-card"><div class="num">85%</div><div class="lbl">Avg. engagement</div></div>
+          </div>
+          <div class="section-title">Emotion Trend (7 days)</div>
+          <div class="emotion-card">
+            <svg viewBox="0 0 280 90" width="100%" height="90">
+              <polyline points="10,55 52,40 94,50 136,25 178,32 220,18 262,22" fill="none" stroke="url(#g1)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+              <defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#8ecfff"/><stop offset="100%" stop-color="#b98cff"/></linearGradient></defs>
+              <circle cx="10" cy="55" r="3.5" fill="#8ecfff"/><circle cx="52" cy="40" r="3.5" fill="#8ecfff"/><circle cx="94" cy="50" r="3.5" fill="#8ecfff"/>
+              <circle cx="136" cy="25" r="3.5" fill="#b98cff"/><circle cx="178" cy="32" r="3.5" fill="#b98cff"/><circle cx="220" cy="18" r="3.5" fill="#b98cff"/><circle cx="262" cy="22" r="3.5" fill="#b98cff"/>
+            </svg>
+            <div class="emotion-legend">
+              <div class="item"><div class="dot" style="background:#8ecfff;"></div>Calm</div>
+              <div class="item"><div class="dot" style="background:#b98cff;"></div>Happy</div>
+              <div class="item"><div class="dot" style="background:#ff9a9a;"></div>Frustrated</div>
+            </div>
+          </div>
+
+          <div class="section-title">Weekly Engagement</div>
+          <div class="chart-card" style="margin:0 auto;">
+            <div class="bar" style="height:36px;"></div><div class="bar" style="height:64px;"></div>
+            <div class="bar" style="height:48px;"></div><div class="bar" style="height:80px;"></div><div class="bar" style="height:58px;"></div>
+            <div class="ring"><div></div></div>
+          </div>
+
+          <div class="section-title">Achievements</div>
+          <div class="badge-grid">
+            <div class="badge-item"><div class="badge-circle" style="background:linear-gradient(135deg,#ffcf6b,#e79b2f);"><svg viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.9 6 6.6.6-5 4.4 1.5 6.5L12 16.8 5.9 19.5 7.4 13 2.4 8.6 9 8z"/></svg></div><div class="badge-name">First Words</div></div>
+            <div class="badge-item"><div class="badge-circle" style="background:linear-gradient(135deg,#7ee8a8,#3fae6f);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="badge-name">7-Day Streak</div></div>
+            <div class="badge-item"><div class="badge-circle" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div><div class="badge-name">Holo Explorer</div></div>
+            <div class="badge-item"><div class="badge-circle locked"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div class="badge-name">Focus Master</div></div>
+            <div class="badge-item"><div class="badge-circle locked"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div class="badge-name">Social Star</div></div>
+            <div class="badge-item"><div class="badge-circle locked"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><div class="badge-name">30-Day Hero</div></div>
+          </div>
+
+          <div class="section-title">Therapy History</div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div>
+            <div class="session-info"><div class="t">Holo Session · Colors</div><div class="d">Today, 4:12 PM</div></div>
+            <div class="session-stars">★★★★☆</div>
+          </div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#b98cff,#7a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v4a2 2 0 0 1-2 2h-3l-3 3-3-3H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h4"/><path d="M16 2l4 4-8 8-4 1 1-4z"/></svg></div>
+            <div class="session-info"><div class="t">Word Match Game</div><div class="d">Yesterday, 6:40 PM</div></div>
+            <div class="session-stars">★★★★★</div>
+          </div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#7ee0c9,#3fae9c);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div class="session-info"><div class="t">Holo Session · Emotions</div><div class="d">2 days ago, 5:05 PM</div></div>
+            <div class="session-stars">★★★☆☆</div>
+          </div>
+        </div>
+        <div class="bottom-nav">
+          <button class="navitem" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</button>
+          <button class="navitem" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>Therapy</button>
+          <button class="navitem active" onclick="goTo('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>Progress</button>
+          <button class="navitem" onclick="goTo('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</button>
+          <button class="navitem" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82"/></svg>Settings</button>
+        </div>
+      </div>
+
+      <!-- 7. PROFILE -->
+      <div class="panel" id="profile">
+        <div class="topnav"><div class="topnav-title">Child Profile</div></div>
+        <div class="profile-body">
+          <div class="profile-hero">
+            <div class="profile-avatar"></div>
+            <div class="level-chip" style="margin-top:12px;">🧩 Level 1 · Requiring Support</div>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Full Name</div>
+            <input class="field-input" id="profName" value="Youssef Ahmed">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Age</div>
+            <input class="field-input" id="profAge" value="7 years old">
+          </div>
+          <div class="field-group">
+            <div class="field-label">Autism Support Level</div>
+            <input class="field-input" value="Level 1 (ASD) — Requiring Support" readonly>
+          </div>
+          <div class="field-group">
+            <div class="field-label">Therapy Goals</div>
+            <div class="goal-item">
+              <div class="gt"><span>Improve eye contact</span><span>70%</span></div>
+              <div class="goal-track"><div class="goal-fill" style="width:70%;"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="gt"><span>Expand vocabulary (50+ words)</span><span>55%</span></div>
+              <div class="goal-track"><div class="goal-fill" style="width:55%;"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="gt"><span>Reduce sensory overload triggers</span><span>40%</span></div>
+              <div class="goal-track"><div class="goal-fill" style="width:40%;"></div></div>
+            </div>
+            <div class="goal-item">
+              <div class="gt"><span>Build turn-taking in play</span><span>62%</span></div>
+              <div class="goal-track"><div class="goal-fill" style="width:62%;"></div></div>
+            </div>
+          </div>
+          <button class="primary-btn" style="margin-top:16px;" onclick="saveProfile()">Save Changes</button>
+        </div>
+        <div class="bottom-nav">
+          <button class="navitem" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</button>
+          <button class="navitem" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>Therapy</button>
+          <button class="navitem" onclick="goTo('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>Progress</button>
+          <button class="navitem active" onclick="goTo('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</button>
+          <button class="navitem" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82"/></svg>Settings</button>
+        </div>
+      </div>
+
+      <!-- 8. SETTINGS -->
+      <div class="panel" id="settings">
+        <div class="topnav"><div class="topnav-title">Settings</div></div>
+        <div class="settings-body">
+          <div class="settings-section">
+            <div class="st">Language</div>
+            <div class="lang-toggle">
+              <button class="active" id="langEn" onclick="setLang('en')">English</button>
+              <button id="langAr" onclick="setLang('ar')">العربية</button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="st">Preferences</div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8ecfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
+                <div class="setting-text"><div class="t">Notifications</div><div class="d">Session reminders &amp; alerts</div></div>
+              </div>
+              <button class="switch on" onclick="toggleSwitch(this)"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8ecfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/></svg></div>
+                <div class="setting-text"><div class="t">Sound Effects</div><div class="d">In-app audio feedback</div></div>
+              </div>
+              <button class="switch on" onclick="toggleSwitch(this)"></button>
+            </div>
+            <div class="setting-row">
+              <div class="setting-label">
+                <div class="setting-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#8ecfff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></div>
+                <div class="setting-text"><div class="t">Dark Mode</div><div class="d">Reduce eye strain at night</div></div>
+              </div>
+              <button class="switch on" id="darkSwitch" onclick="toggleDarkMode(this)"></button>
+            </div>
+          </div>
+
+          <div class="settings-section">
+            <div class="st">Account</div>
+            <div class="account-info">
+              Parent: Sara Ahmed<br>
+              Email: sara.ahmed@example.com<br>
+              Plan: Family — Premium
+            </div>
+            <button class="row-btn" style="margin-top:9px;" onclick="goTo('pin')">
+              <span class="t">Change Parent PIN</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+            <button class="row-btn" onclick="goTo('therapist')">
+              <span class="t">Open Therapist Dashboard</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="settings-section">
+            <div class="st">About</div>
+            <div class="account-info">HoloAutism v1.0.0<br>Holographic &amp; AR therapy companion for children with autism.</div>
+          </div>
+
+          <button class="primary-btn danger" style="margin-top:18px;" onclick="logout()">Log Out</button>
+        </div>
+        <div class="bottom-nav">
+          <button class="navitem" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Home</button>
+          <button class="navitem" onclick="goTo('therapy')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg>Therapy</button>
+          <button class="navitem" onclick="goTo('progress')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-4"/></svg>Progress</button>
+          <button class="navitem" onclick="goTo('profile')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>Profile</button>
+          <button class="navitem active" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82"/></svg>Settings</button>
+        </div>
+      </div>
+
+      <!-- 9. EMERGENCY -->
+      <div class="panel" id="emergency">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="topnav-title">Emergency</div>
+          <div class="spacer"></div>
+        </div>
+        <div class="emg-body">
+          <a class="emg-sos" href="tel:911" onclick="toast('Calling emergency services…')">
+            <div class="ring-outer"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg></div>
+            <div class="lbl">SOS — Call Emergency Now</div>
+          </a>
+
+          <div class="contact-card">
+            <div class="contact-top">
+              <div class="contact-avatar" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);">SA</div>
+              <div><div class="contact-name">Sara Ahmed</div><div class="contact-role">Mother · Primary Contact</div></div>
+            </div>
+            <div class="contact-actions">
+              <a class="act-call" href="tel:+15551234567" onclick="toast('Calling Sara Ahmed…')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
+              <a class="act-msg" href="sms:+15551234567" onclick="toast('Opening message to Sara…')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Message</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <div class="contact-top">
+              <div class="contact-avatar" style="background:linear-gradient(135deg,#b98cff,#7a5fd8);">LH</div>
+              <div><div class="contact-name">Dr. Layla Hassan</div><div class="contact-role">Speech &amp; Behavioral Therapist</div></div>
+            </div>
+            <div class="contact-actions">
+              <a class="act-call" href="tel:+15559876543" onclick="toast('Calling Dr. Layla Hassan…')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
+              <a class="act-msg" href="sms:+15559876543" onclick="toast('Opening message to Dr. Layla…')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Message</a>
+            </div>
+          </div>
+
+          <div class="contact-card">
+            <div class="contact-top">
+              <div class="contact-avatar" style="background:linear-gradient(135deg,#7ee0c9,#3fae9c);">OK</div>
+              <div><div class="contact-name">Dr. Omar Khaled</div><div class="contact-role">Pediatrician</div></div>
+            </div>
+            <div class="contact-actions">
+              <a class="act-call" href="tel:+15552468101" onclick="toast('Calling Dr. Omar Khaled…')"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</a>
+              <a class="act-msg" href="sms:+15552468101" onclick="toast('Opening message to Dr. Omar…')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Message</a>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 10. PARENT PIN LOGIN -->
+      <div class="panel" id="pin">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="spacer"></div>
+        </div>
+        <div class="pin-body">
+          <div class="pin-icon"><svg viewBox="0 0 24 24" fill="none" stroke="#171238" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <div class="pin-title">Parent Access</div>
+          <div class="pin-sub">Enter your PIN to view settings<br/>and progress reports</div>
+          <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span></div>
+          <div class="pin-hint">Demo PIN: 1234</div>
+        </div>
+        <div class="keypad" id="keypad">
+          <button class="key" data-k="1">1</button><button class="key" data-k="2">2</button><button class="key" data-k="3">3</button>
+          <button class="key" data-k="4">4</button><button class="key" data-k="5">5</button><button class="key" data-k="6">6</button>
+          <button class="key" data-k="7">7</button><button class="key" data-k="8">8</button><button class="key" data-k="9">9</button>
+          <div class="key empty"></div><button class="key" data-k="0">0</button>
+          <button class="key" id="backspace"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><path d="M18 9l-6 6M12 9l6 6"/></svg></button>
+        </div>
+        <div class="pin-footer"><button class="ghost-link">Forgot PIN?</button></div>
+      </div>
+
+      <!-- 11. PARENT REPORTS -->
+      <div class="panel" id="reports">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('home')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="topnav-title">Parent Reports</div>
+          <div class="spacer"></div>
+        </div>
+        <div class="report-body">
+          <div class="chart-card" style="margin:14px auto 0;">
+            <div class="bar" style="height:36px;"></div><div class="bar" style="height:64px;"></div>
+            <div class="bar" style="height:48px;"></div><div class="bar" style="height:80px;"></div><div class="bar" style="height:58px;"></div>
+            <div class="ring"><div></div></div>
+          </div>
+          <div class="stat-row">
+            <div class="stat-card"><div class="num">12</div><div class="lbl">Sessions this week</div></div>
+            <div class="stat-card"><div class="num">85%</div><div class="lbl">Avg. engagement</div></div>
+          </div>
+          <div class="section-title">Therapist Notes</div>
+          <div class="note-card">
+            <div class="who">Dr. Layla Hassan · Jul 24</div>
+            <div class="txt">Youssef initiated eye contact independently twice this session — a strong step forward. Continue reinforcing with the Holo mirroring activity at home.</div>
+          </div>
+          <div class="note-card">
+            <div class="who">Dr. Layla Hassan · Jul 21</div>
+            <div class="txt">Vocabulary game accuracy improved to 88%. Recommend introducing 2-word phrase prompts next week.</div>
+          </div>
+          <div class="section-title">Recent Sessions</div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div>
+            <div class="session-info"><div class="t">Holo Session · Colors</div><div class="d">Today, 4:12 PM</div></div>
+            <div class="session-stars">★★★★☆</div>
+          </div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#b98cff,#7a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12v4a2 2 0 0 1-2 2h-3l-3 3-3-3H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h4"/><path d="M16 2l4 4-8 8-4 1 1-4z"/></svg></div>
+            <div class="session-info"><div class="t">Word Match Game</div><div class="d">Yesterday, 6:40 PM</div></div>
+            <div class="session-stars">★★★★★</div>
+          </div>
+          <button class="primary-btn exit-parent" onclick="goTo('home')">Exit Parent Zone</button>
+        </div>
+      </div>
+
+      <!-- 12. THERAPIST DASHBOARD -->
+      <div class="panel" id="therapist">
+        <div class="topnav">
+          <button class="iconbtn" onclick="goTo('settings')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" style="color:var(--text-light)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+          <div class="topnav-title">Therapist Dashboard</div>
+          <div class="spacer"></div>
+        </div>
+        <div class="therapist-body">
+          <div class="th-top">
+            <div class="th-avatar">LH</div>
+            <div><div class="th-name">Dr. Layla Hassan</div><div class="th-role">Speech &amp; Behavioral Therapist</div></div>
+          </div>
+
+          <div class="section-title">Assigned Tasks Today</div>
+          <div class="task-item" onclick="toggleTask(this)">
+            <div class="task-check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="task-text">Review Youssef's AR session recording</div>
+          </div>
+          <div class="task-item" onclick="toggleTask(this)">
+            <div class="task-check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="task-text">Update therapy goals for Youssef</div>
+          </div>
+          <div class="task-item" onclick="toggleTask(this)">
+            <div class="task-check"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div>
+            <div class="task-text">Prepare next week's word-match set</div>
+          </div>
+
+          <div class="section-title">Patient: Youssef Ahmed</div>
+          <div class="stat-row">
+            <div class="stat-card"><div class="num">85%</div><div class="lbl">Engagement</div></div>
+            <div class="stat-card"><div class="num">12</div><div class="lbl">Sessions logged</div></div>
+          </div>
+
+          <div class="section-title">Recent Sessions</div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#8ecfff,#6a5fd8);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 6.6L21 11l-6.4 2.4L12 20l-2.6-6.6L3 11l6.4-2.4z"/></svg></div>
+            <div class="session-info"><div class="t">Holo Session · Colors</div><div class="d">Today, 4:12 PM</div></div>
+            <div class="session-stars">★★★★☆</div>
+          </div>
+          <div class="session-item">
+            <div class="session-icon" style="background:linear-gradient(135deg,#7ee0c9,#3fae9c);"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div class="session-info"><div class="t">Holo Session · Emotions</div><div class="d">2 days ago, 5:05 PM</div></div>
+            <div class="session-stars">★★★☆☆</div>
+          </div>
+
+          <button class="primary-btn" style="margin-top:16px;" onclick="toast('Note sent to parent ✅')">Send Note to Parent</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="holo-toast" id="globalToast" style="top:auto; bottom:18px;"></div>
+  </div>
+</div>
+
+<script>
+  /* ---------- clock ---------- */
+  function updateClock(){
+    const d = new Date();
+    document.getElementById('clock').textContent = `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+  }
+  updateClock(); setInterval(updateClock, 30000);
+
+  /* ---------- splash auto-advance ---------- */
+  setTimeout(()=>{ document.getElementById('splashFill').style.width = '100%'; }, 60);
+  let splashTimer = setTimeout(()=>{ if(document.getElementById('splash').classList.contains('active')) goTo('home'); }, 2200);
+
+  /* ---------- navigation ---------- */
+  function goTo(id){
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    if(id === 'pin') resetPin();
+    if(id === 'game') resetGame();
+    if(id === 'holo') resetHolo();
+    clearTimeout(splashTimer);
+  }
+
+  /* ---------- global toast ---------- */
+  function toast(msg){
+    const t = document.getElementById('globalToast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(()=>t.classList.remove('show'), 2000);
+  }
+
+  /* ---------- onboarding ---------- */
+  let onbIndex = 0;
+  const onbSlides = document.querySelectorAll('.onb-slide');
+  const onbDots = document.querySelectorAll('#onbDots span');
+  function renderOnb(){
+    onbSlides.forEach((s,i)=>s.classList.toggle('active', i===onbIndex));
+    onbDots.forEach((d,i)=>d.classList.toggle('active', i===onbIndex));
+    document.getElementById('onbNext').textContent = onbIndex===2 ? 'Get Started' : 'Next';
+  }
+  function onbNext(){
+    if(onbIndex < 2){ onbIndex++; renderOnb(); }
+    else { onbIndex = 0; renderOnb(); goTo('home'); }
+  }
+  function onbBack(){
+    if(onbIndex > 0){ onbIndex--; renderOnb(); }
+    else { goTo('home'); }
+  }
+
+  /* ---------- PIN ---------- */
+  const CORRECT_PIN = '1234';
+  let pinValue = '';
+  const pinDotsEl = document.getElementById('pinDots');
+  function renderPin(){ pinDotsEl.querySelectorAll('span').forEach((d,i)=>d.classList.toggle('filled', i < pinValue.length)); }
+  function resetPin(){ pinValue=''; pinDotsEl.classList.remove('shake'); renderPin(); }
+  function checkPin(){
+    if(pinValue === CORRECT_PIN){ setTimeout(()=>goTo('reports'), 250); }
+    else {
+      pinDotsEl.classList.add('shake');
+      setTimeout(()=>{ pinDotsEl.classList.remove('shake'); pinValue=''; renderPin(); }, 420);
+    }
+  }
+  document.getElementById('keypad').addEventListener('click',(e)=>{
+    const btn = e.target.closest('.key'); if(!btn) return;
+    if(btn.id === 'backspace'){ pinValue = pinValue.slice(0,-1); renderPin(); return; }
+    if(btn.classList.contains('empty')) return;
+    if(pinValue.length >= 4) return;
+    pinValue += btn.dataset.k; renderPin();
+    if(pinValue.length === 4) checkPin();
+  });
+
+  /* ---------- Holo session ---------- */
+  const micBtn = document.getElementById('micBtn');
+  const waveform = document.getElementById('waveform');
+  const micLabel = document.getElementById('micLabel');
+  const holoToast = document.getElementById('holoToast');
+  let listening = false;
+  function resetHolo(){
+    listening = false;
+    micBtn.classList.remove('listening'); waveform.classList.remove('show');
+    micLabel.textContent = 'Tap the mic to respond'; holoToast.classList.remove('show');
+  }
+  function startListening(){
+    if(listening) return;
+    listening = true;
+    micBtn.classList.add('listening'); waveform.classList.add('show'); micLabel.textContent = 'Listening...';
+    setTimeout(()=>{
+      micBtn.classList.remove('listening'); waveform.classList.remove('show');
+      micLabel.textContent = 'Great pronunciation!'; holoToast.classList.add('show');
+      setTimeout(()=>{ holoToast.classList.remove('show'); listening=false; micLabel.textContent='Tap the mic to respond'; }, 1800);
+    }, 1400);
+  }
+
+  /* ---------- Learning game ---------- */
+  const gamePrompts = [
+    { emoji:'🍎', answer:'Apple', options:['Apple','Banana','Grape','Orange'] },
+    { emoji:'🐶', answer:'Dog', options:['Cat','Dog','Bird','Fish'] },
+    { emoji:'😊', answer:'Happy', options:['Sad','Angry','Happy','Tired'] },
+    { emoji:'🚗', answer:'Car', options:['Car','Boat','Train','Plane'] },
+    { emoji:'☀️', answer:'Sun', options:['Moon','Star','Cloud','Sun'] },
+  ];
+  let gameIndex = 0;
+  function resetGame(){ gameIndex = 0; renderGame(); }
+  function renderGame(){
+    const q = gamePrompts[gameIndex];
+    document.getElementById('promptCard').textContent = q.emoji;
+    document.getElementById('gameStep').textContent = `Question ${gameIndex+1} of ${gamePrompts.length}`;
+    document.getElementById('gameFill').style.width = `${((gameIndex)/gamePrompts.length)*100 + 10}%`;
+    document.getElementById('gameFooter').textContent = 'Tap the correct word to continue';
+    const optsEl = document.getElementById('options');
+    optsEl.innerHTML = '';
+    q.options.forEach(opt=>{
+      const b = document.createElement('button');
+      b.className = 'opt'; b.textContent = opt; b.dataset.correct = (opt === q.answer);
+      b.addEventListener('click', onOptionClick);
+      optsEl.appendChild(b);
+    });
+  }
+  function onOptionClick(e){
+    const btn = e.currentTarget;
+    const correct = btn.dataset.correct === 'true';
+    document.querySelectorAll('#options .opt').forEach(b=>b.disabled=true);
+    if(correct){
+      btn.classList.add('correct');
+      document.getElementById('gameFooter').textContent = 'Correct! ⭐ +10';
+      setTimeout(()=>{
+        if(gameIndex < gamePrompts.length-1){ gameIndex++; renderGame(); }
+        else { document.getElementById('gameFooter').textContent = 'All done! Great job today 🎉'; document.getElementById('gameFill').style.width='100%'; }
+      }, 900);
+    } else {
+      btn.classList.add('wrong');
+      document.getElementById('gameFooter').textContent = 'Try again!';
+      setTimeout(()=>{ document.querySelectorAll('#options .opt').forEach(b=>{ b.disabled=false; b.classList.remove('wrong'); }); }, 500);
+    }
+  }
+  renderGame();
+
+  /* ---------- Profile ---------- */
+  function saveProfile(){ toast('Profile updated ✅'); }
+
+  /* ---------- Settings: switches ---------- */
+  function toggleSwitch(el){ el.classList.toggle('on'); }
+  function toggleDarkMode(el){
+    el.classList.toggle('on');
+    document.body.classList.toggle('light-mode', !el.classList.contains('on'));
+  }
+
+  /* ---------- Settings: language (lightweight i18n) ---------- */
+  const i18n = {
+    en:{ tagline:'Learn • Connect • Grow', tagline2:'Learn  •  Connect  •  Grow', brand:'HoloAutism',
+         streakLbl:"Today's streak", navHome:'Home', navTherapy:'Therapy', navProgress:'Progress', navProfile:'Profile', navSettings:'Settings' },
+    ar:{ tagline:'تعلّم • تواصل • تطوّر', tagline2:'تعلّم  •  تواصل  •  تطوّر', brand:'هولو-أوتيزم',
+         streakLbl:'سلسلة اليوم', navHome:'الرئيسية', navTherapy:'العلاج', navProgress:'التقدم', navProfile:'الملف', navSettings:'الإعدادات' }
+  };
+  function setLang(lang){
+    document.getElementById('langEn').classList.toggle('active', lang==='en');
+    document.getElementById('langAr').classList.toggle('active', lang==='ar');
+    document.getElementById('screenRoot').setAttribute('dir', lang==='ar' ? 'rtl' : 'ltr');
+    document.querySelectorAll('[data-i18n]').forEach(el=>{
+      const key = el.getAttribute('data-i18n');
+      if(i18n[lang][key]) el.textContent = i18n[lang][key];
+    });
+  }
+
+  /* ---------- Account ---------- */
+  function logout(){ toast('Logged out'); setTimeout(()=>goTo('splash'), 400); }
+
+  /* ---------- Therapist tasks ---------- */
+  function toggleTask(el){
+    const check = el.querySelector('.task-check');
+    const text = el.querySelector('.task-text');
+    check.classList.toggle('done');
+    text.classList.toggle('done');
+  }
+</script>
+
+</body>
+</html>
